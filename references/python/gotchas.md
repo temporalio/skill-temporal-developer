@@ -252,31 +252,23 @@ Replay tests help you test that you do not have hidden sources of non-determinis
 
 ## Timers and Sleep
 
-### Using asyncio.sleep
+### Use Durable Timers in Workflows
+
+Use `workflow.sleep` for durable timers in Workflows. It makes the Temporal timer explicit and accepts either a `timedelta` or a numeric duration in seconds:
 
 ```python
-# BAD: asyncio.sleep is not deterministic during replay
-import asyncio
-
-@workflow.defn
-class BadWorkflow:
-    @workflow.run
-    async def run(self) -> None:
-        await asyncio.sleep(60)  # Non-deterministic!
-```
-
-```python
-# GOOD: Use workflow.sleep for deterministic timers
-from temporalio import workflow
 from datetime import timedelta
+from temporalio import workflow
 
 @workflow.defn
-class GoodWorkflow:
+class TimerWorkflow:
     @workflow.run
     async def run(self) -> None:
-        await workflow.sleep(timedelta(seconds=60))  # Deterministic
-        # Or with string duration:
-        await workflow.sleep("1 minute")
+        await workflow.sleep(timedelta(seconds=60))
+        # A numeric duration is measured in seconds:
+        await workflow.sleep(60)
 ```
 
-**Why this matters:** `asyncio.sleep` uses the system clock, which differs between original execution and replay. `workflow.sleep` creates a durable timer in the event history, ensuring consistent behavior during replay.
+**Why this matters:** Temporal records Workflow timers in Event History so they can be replayed. Use `workflow.sleep` to keep timer behavior clear, and avoid blocking the Workflow thread with `time.sleep`.
+
+See the [Python SDK timer documentation](https://github.com/temporalio/sdk-python#timers).
